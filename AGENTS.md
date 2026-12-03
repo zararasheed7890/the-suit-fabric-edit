@@ -28,3 +28,9 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+- Shop name and the two brand words live only in `src/lib/brand.ts`; never hard-code them elsewhere. Why: the name may change.
+- Products come from Shopify via `src/lib/shopify.ts`; the tag `rent` marks a rental, `unstitched` a fabric to buy. Why: one catalogue serves both sides.
+- A rental's cart quantity is its number of days; price maths lives in `src/lib/rental.ts` (tested in `src/test/rental.test.ts`). Why: rentals are charged per day.
+- Every photo uses the `arch` utility from `src/styles.css`. Why: it is the shop's signature shape.

@@ -1,0 +1,191 @@
+import { useState } from "react";
+import { useSuspenseQuery } from "@tanstack/react-query";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { Loader2, Minus, Plus } from "lucide-react";
+import { toast } from "sonner";
+import { RouteError, RouteNotFound } from "@/components/RouteStates";
+import { Button } from "@/components/ui/button";
+import { brand } from "@/lib/brand";
+import { clampRentalDays, formatMoney, rentalTotal } from "@/lib/rental";
+import { isRental, productQueryOptions } from "@/lib/shopify";
+import { useCartStore } from "@/stores/cartStore";
+
+export const Route = createFileRoute("/product/$handle")({
+  loader: ({ context, params }) =>
+    context.queryClient.ensureQueryData(productQueryOptions(params.handle)),
+  head: ({ loaderData }) => {
+    if (!loaderData) {
+      return { meta: [{ title: brand.name }, { name: "robots", content: "noindex" }] };
+    }
+    const title = `${loaderData.node.title} — ${brand.name}`;
+    const description = loaderData.node.description.slice(0, 155) || brand.description;
+    const image = loaderData.node.images.edges[0]?.node.url;
+    return {
+      meta: [
+        { title },
+        { name: "description", content: description },
+        { property: "og:title", content: title },
+        { property: "og:description", content: description },
+        { property: "og:type", content: "product" },
+        { name: "twitter:card", content: "summary_large_image" },
+        ...(image
+          ? [
+              { property: "og:image", content: image },
+              { name: "twitter:image", content: image },
+            ]
+          : []),
+      ],
+    };
+  },
+  component: ProductPage,
+  errorComponent: RouteError,
+  notFoundComponent: RouteNotFound,
+});
+
+function ProductPage() {
+  const { handle } = Route.useParams();
+  const { data: product } = useSuspenseQuery(productQueryOptions(handle));
+  const { node } = product;
+  const rental = isRental(product);
+  const variants = node.variants.edges.map((e) => e.node);
+  const firstAvailable = variants.find((v) => v.availableForSale) ?? variants[0];
+  const [variantId, setVariantId] = useState(firstAvailable?.id);
+  const [count, setCount] = useState(1);
+  const addItem = useCartStore((s) => s.addItem);
+  const isLoading = useCartStore((s) => s.isLoading);
+
+  const variant = variants.find((v) => v.id === variantId) ?? firstAvailable;
+  const image = node.images.edges[0]?.node;
+  const unit = variant ? parseFloat(variant.price.amount) : 0;
+  const currency = variant?.price.currencyCode ?? "PKR";
+  const total = rental ? rentalTotal(unit, count) : unit * count;
+  const hasChoices = variants.length > 1;
+
+  const change = (next: number) => setCount(rental ? clampRentalDays(next) : Math.max(1, next));
+
+  const handleAdd = async () => {
+    if (!variant) return;
+    await addItem({
+      product,
+      variantId: variant.id,
+      variantTitle: variant.title,
+      price: variant.price,
+      quantity: count,
+      selectedOptions: variant.selectedOptions,
+    });
+    toast.success(
+      rental
+        ? `${node.title} added for ${count} day${count === 1 ? "" : "s"}`
+        : `${node.title} added to your bag`,
+    );
+  };
+
+  return (
+    <main className="mx-auto grid max-w-6xl gap-12 px-5 py-14 md:grid-cols-2">
+      <div className={`arch aspect-4/5 overflow-hidden shadow-soft ${rental ? "bg-blush" : "bg-sage"}`}>
+        {image && (
+          <img
+            src={image.url}
+            alt={image.altText ?? node.title}
+            fetchPriority="high"
+            width={1152}
+            height={1440}
+            className="size-full object-cover"
+          />
+        )}
+      </div>
+
+      <div className="md:pt-10">
+        <Link
+          to={rental ? "/rent" : "/unstitched"}
+          className="eyebrow text-primary hover:underline"
+        >
+          {rental ? "Rent by the day" : "Unstitched · yours to keep"}
+        </Link>
+        <h1 className="mt-3 text-5xl">{node.title}</h1>
+        <p className="mt-4 text-2xl text-primary">
+          {formatMoney(unit, currency)}
+          {rental && <span className="text-base text-muted-foreground"> per day</span>}
+        </p>
+        <p className="mt-6 whitespace-pre-line text-muted-foreground">{node.description}</p>
+
+        {hasChoices && (
+          <div className="mt-8">
+            <p className="eyebrow mb-3 text-muted-foreground">
+              {node.options[0]?.name ?? "Option"}
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {variants.map((v) => (
+                <button
+                  key={v.id}
+                  type="button"
+                  disabled={!v.availableForSale}
+                  aria-pressed={v.id === variant?.id}
+                  onClick={() => setVariantId(v.id)}
+                  className="rounded-full border border-border px-5 py-2 text-sm transition-colors hover:border-primary disabled:opacity-40 aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground"
+                >
+                  {v.title}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        <div className="mt-8">
+          <p className="eyebrow mb-3 text-muted-foreground">
+            {rental ? "How many days?" : "Quantity"}
+          </p>
+          <div className="flex items-center gap-3">
+            <Button
+              variant="outline"
+              size="icon"
+              className="rounded-full"
+              aria-label={rental ? "One day less" : "One less"}
+              onClick={() => change(count - 1)}
+            >
+              <Minus className="size-4" />
+            </Button>
+            <span className="min-w-20 text-center text-lg" data-testid="count">
+              {rental ? `${count} day${count === 1 ? "" : "s"}` : count}
+            </span>
+            <Button
+              variant="outline"
+              size="icon"
+              className="rounded-full"
+              aria-label={rental ? "One day more" : "One more"}
+              onClick={() => change(count + 1)}
+            >
+              <Plus className="size-4" />
+            </Button>
+          </div>
+        </div>
+
+        <div className="mt-8 flex items-center justify-between border-t border-border pt-6">
+          <span className="text-muted-foreground">
+            {rental ? `Rental for ${count} day${count === 1 ? "" : "s"}` : "Total"}
+          </span>
+          <span className="font-display text-3xl" data-testid="product-total">
+            {formatMoney(total, currency)}
+          </span>
+        </div>
+
+        <Button
+          size="lg"
+          className="mt-6 w-full rounded-full"
+          onClick={handleAdd}
+          disabled={isLoading || !variant?.availableForSale}
+        >
+          {isLoading ? (
+            <Loader2 className="size-4 animate-spin" />
+          ) : !variant?.availableForSale ? (
+            "Unavailable"
+          ) : rental ? (
+            "Add rental to bag"
+          ) : (
+            "Add to bag"
+          )}
+        </Button>
+      </div>
+    </main>
+  );
+}

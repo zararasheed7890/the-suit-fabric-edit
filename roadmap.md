@@ -1,5 +1,5 @@
 # Roadmap
-- [ ] Storefront: home, rent page, unstitched page, product page, cart and checkout
+- [ ] Storefront: home, rent page, unstitched page, product page, bag and checkout
 - [ ] Per-day rental: client picks number of days
-- [ ] Starter products in the store (rental suits S/M, unstitched dresses)
-- [ ] Shop name: using "Jora & Thaan" until the user confirms
+- [ ] Sample products in the store (rental suits S/M, unstitched dresses), to be replaced with real ones
+- [x] Shop name: Libas o Lawn
