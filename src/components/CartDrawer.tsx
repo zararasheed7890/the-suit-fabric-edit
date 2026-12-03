@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ExternalLink, Loader2, Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
+import { Loader2, MessageCircle, Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -9,14 +9,15 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
-import { formatMoney } from "@/lib/rental";
+import { brand } from "@/lib/brand";
+import { formatMoney, formatRentalDate } from "@/lib/rental";
 import { isRental } from "@/lib/shopify";
+import { buildOrderMessage, whatsappOrderUrl } from "@/lib/whatsapp";
 import { useCartStore } from "@/stores/cartStore";
 
 export function CartDrawer() {
   const [isOpen, setIsOpen] = useState(false);
-  const { items, isLoading, isSyncing, updateQuantity, removeItem, getCheckoutUrl, syncCart } =
-    useCartStore();
+  const { items, isLoading, isSyncing, updateQuantity, removeItem, syncCart } = useCartStore();
   const totalItems = items.length;
   const totalPrice = items.reduce((sum, i) => sum + parseFloat(i.price.amount) * i.quantity, 0);
   const currency = items[0]?.price.currencyCode ?? "PKR";
@@ -25,12 +26,24 @@ export function CartDrawer() {
     if (isOpen) void syncCart();
   }, [isOpen, syncCart]);
 
-  const handleCheckout = () => {
-    const checkoutUrl = getCheckoutUrl();
-    if (checkoutUrl) {
-      window.open(checkoutUrl, "_blank");
-      setIsOpen(false);
-    }
+  // Orders and payment are arranged on WhatsApp, never through an online checkout.
+  const handleOrder = () => {
+    const message = buildOrderMessage(
+      brand.name,
+      items.map((i) => ({
+        title: i.product.node.title,
+        option: i.selectedOptions
+          .map((o) => o.value)
+          .filter((v) => v !== "Default Title")
+          .join(", "),
+        rental: isRental(i.product),
+        quantity: i.quantity,
+        unitPrice: parseFloat(i.price.amount),
+        currency: i.price.currencyCode,
+        rentalDate: i.rentalDate ?? null,
+      })),
+    );
+    window.open(whatsappOrderUrl(brand.whatsappNumber, message), "_blank");
   };
 
   return (
@@ -82,7 +95,12 @@ export function CartDrawer() {
                         <p className="eyebrow text-muted-foreground">{rental ? "Rent" : "Buy"}</p>
                         <h4 className="truncate font-display text-xl">{item.product.node.title}</h4>
                         <p className="text-sm text-muted-foreground">
-                          {item.selectedOptions.map((o) => o.value).join(" · ")}
+                          {[
+                            ...item.selectedOptions
+                              .map((o) => o.value)
+                              .filter((v) => v !== "Default Title"),
+                            ...(item.rentalDate ? [`from ${formatRentalDate(item.rentalDate)}`] : []),
+                          ].join(" · ")}
                         </p>
                         <div className="mt-2 flex items-center justify-between gap-2">
                           <div className="flex items-center gap-1">
@@ -136,7 +154,7 @@ export function CartDrawer() {
                   </span>
                 </div>
                 <Button
-                  onClick={handleCheckout}
+                  onClick={handleOrder}
                   className="w-full rounded-full"
                   size="lg"
                   disabled={isLoading || isSyncing}
@@ -145,11 +163,14 @@ export function CartDrawer() {
                     <Loader2 className="size-4 animate-spin" />
                   ) : (
                     <>
-                      <ExternalLink className="mr-2 size-4" />
-                      Checkout
+                      <MessageCircle className="mr-2 size-4" />
+                      Order on WhatsApp
                     </>
                   )}
                 </Button>
+                <p className="text-center text-xs text-muted-foreground">
+                  Your order opens in WhatsApp. We confirm it there and share how to pay.
+                </p>
               </div>
             </>
           )}

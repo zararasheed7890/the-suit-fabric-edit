@@ -10,6 +10,8 @@ export interface CartItem {
   price: { amount: string; currencyCode: string };
   // For rentals the quantity is the number of days.
   quantity: number;
+  // The day a rental is needed (YYYY-MM-DD); null for items to buy.
+  rentalDate: string | null;
   selectedOptions: Array<{ name: string; value: string }>;
 }
 
@@ -192,7 +194,9 @@ export const useCartStore = create<CartStore>()(
             if (result.success) {
               set({
                 items: get().items.map((i) =>
-                  i.variantId === item.variantId ? { ...i, quantity: newQuantity } : i,
+                  i.variantId === item.variantId
+                    ? { ...i, quantity: newQuantity, rentalDate: item.rentalDate ?? i.rentalDate }
+                    : i,
                 ),
               });
             } else if (result.cartNotFound) {

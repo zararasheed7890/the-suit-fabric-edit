@@ -25,9 +25,10 @@ export function ProductCard({ product }: { product: ShopifyProduct }) {
       variantTitle: variant.title,
       price: variant.price,
       quantity: 1,
+      rentalDate: null,
       selectedOptions: variant.selectedOptions,
     });
-    toast.success(rental ? `${node.title} added for 1 day` : `${node.title} added to your bag`);
+    toast.success(`${node.title} added to your bag`);
   };
 
   return (
@@ -49,7 +50,7 @@ export function ProductCard({ product }: { product: ShopifyProduct }) {
         </div>
         <div className="mt-4 text-center">
           <p className="eyebrow text-muted-foreground">
-            {rental ? `Rent · ${sizes.join(" / ") || "One size"}` : "Unstitched"}
+            {rental ? `Party & shadi · ${sizes.join(" / ") || "One size"}` : "Unstitched"}
           </p>
           <h3 className="mt-1 text-2xl">{node.title}</h3>
           <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{node.description}</p>
@@ -59,22 +60,28 @@ export function ProductCard({ product }: { product: ShopifyProduct }) {
           </p>
         </div>
       </Link>
-      <Button
-        variant="outline"
-        className="mx-auto mt-3 rounded-full px-6"
-        onClick={handleAdd}
-        disabled={isLoading || !variant?.availableForSale}
-      >
-        {isLoading ? (
-          <Loader2 className="size-4 animate-spin" />
-        ) : !variant?.availableForSale ? (
-          "Unavailable"
-        ) : rental ? (
-          "Rent for 1 day"
-        ) : (
-          "Add to bag"
-        )}
-      </Button>
+      {rental ? (
+        <Button asChild variant="outline" className="mx-auto mt-3 rounded-full px-6">
+          <Link to="/product/$handle" params={{ handle: node.handle }}>
+            Pick your day
+          </Link>
+        </Button>
+      ) : (
+        <Button
+          variant="outline"
+          className="mx-auto mt-3 rounded-full px-6"
+          onClick={handleAdd}
+          disabled={isLoading || !variant?.availableForSale}
+        >
+          {isLoading ? (
+            <Loader2 className="size-4 animate-spin" />
+          ) : !variant?.availableForSale ? (
+            "Unavailable"
+          ) : (
+            "Add to bag"
+          )}
+        </Button>
+      )}
     </article>
   );
 }
@@ -88,7 +95,13 @@ export function ProductGrid({ products }: { products: ShopifyProduct[] }) {
     );
   }
   return (
-    <div className="grid gap-x-8 gap-y-14 sm:grid-cols-2 lg:grid-cols-3">
+    <div
+      className={
+        products.length === 1
+          ? "mx-auto max-w-sm"
+          : "grid gap-x-8 gap-y-14 sm:grid-cols-2 lg:grid-cols-3"
+      }
+    >
       {products.map((p) => (
         <ProductCard key={p.node.id} product={p} />
       ))}

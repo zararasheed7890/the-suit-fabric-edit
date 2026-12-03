@@ -75,6 +75,7 @@
   --color-sage: var(--sage);
   --color-sage-deep: var(--sage-deep);
   --font-display: "Cormorant Garamond", "Times New Roman", serif;
+  --font-hand: "Caveat", cursive;
   --font-sans: "Jost", ui-sans-serif, system-ui, sans-serif;
   --shadow-soft: var(--shadow-soft);
 }
@@ -185,4 +186,16 @@
   font-size: 0.72rem;
   letter-spacing: 0.28em;
   text-transform: uppercase;
+}
+
+/* Paper receipt with a zig-zag torn bottom edge. */
+@utility receipt {
+  background: var(--card);
+  mask:
+    conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / 16px 51% repeat-x,
+    linear-gradient(#000 0 0) top / 100% 51% no-repeat;
+}
+
+@utility dotted-rule {
+  border-top: 2px dotted var(--border);
 }

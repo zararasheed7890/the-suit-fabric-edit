@@ -5,8 +5,8 @@ import { RouteError, RouteNotFound } from "@/components/RouteStates";
 import { brand } from "@/lib/brand";
 import { productsQueryOptions } from "@/lib/shopify";
 
-const title = `Rent a suit — ${brand.name}`;
-const description = "Ready-made suits in small and medium. Choose your suit, choose your days, and pay per day.";
+const title = `Rent party & shadi wear — ${brand.name}`;
+const description = "Party and shadi guest wear in small and medium, not bridal. Pick the dress, pick your day, pay per day.";
 
 export const Route = createFileRoute("/rent")({
   loader: ({ context }) => context.queryClient.ensureQueryData(productsQueryOptions("rent")),
@@ -31,7 +31,7 @@ function RentPage() {
     <main className="mx-auto max-w-6xl px-5 py-16">
       <div className="mx-auto mb-14 max-w-xl text-center">
         <p className="eyebrow text-primary">Rent by the day</p>
-        <h1 className="mt-3 text-5xl sm:text-6xl">Ready-made suits to rent</h1>
+        <h1 className="mt-3 text-5xl sm:text-6xl">Shadi season, sorted</h1>
         <p className="mt-4 text-muted-foreground">{description}</p>
       </div>
       <ProductGrid products={products} />

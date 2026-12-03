@@ -34,3 +34,5 @@ use the editor.
 - Products come from Shopify via `src/lib/shopify.ts`; the tag `rent` marks a rental, `unstitched` a fabric to buy. Why: one catalogue serves both sides.
 - A rental's cart quantity is its number of days; price maths lives in `src/lib/rental.ts` (tested in `src/test/rental.test.ts`). Why: rentals are charged per day.
 - Every photo uses the `arch` utility from `src/styles.css`. Why: it is the shop's signature shape.
+- Orders never use Shopify checkout: the bag builds a pre-filled WhatsApp message via `src/lib/whatsapp.ts` (tested in `src/test/whatsapp.test.ts`); the number lives in `src/lib/brand.ts`. Why: the owner takes orders and payment on WhatsApp.
+- A rental needs a chosen date (`rentalDate` on the cart item) before it can be added. Why: the owner must know which day the dress is needed.

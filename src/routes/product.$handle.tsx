@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Loader2, Minus, Plus } from "lucide-react";
@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { RouteError, RouteNotFound } from "@/components/RouteStates";
 import { Button } from "@/components/ui/button";
 import { brand } from "@/lib/brand";
-import { clampRentalDays, formatMoney, rentalTotal } from "@/lib/rental";
+import { clampRentalDays, formatMoney, formatRentalDate, rentalTotal } from "@/lib/rental";
 import { isRental, productQueryOptions } from "@/lib/shopify";
 import { useCartStore } from "@/stores/cartStore";
 
@@ -51,6 +51,15 @@ function ProductPage() {
   const firstAvailable = variants.find((v) => v.availableForSale) ?? variants[0];
   const [variantId, setVariantId] = useState(firstAvailable?.id);
   const [count, setCount] = useState(1);
+  const [rentalDate, setRentalDate] = useState("");
+  // Today is only known in the browser; set after mount so server and client HTML match.
+  const [today, setToday] = useState("");
+  useEffect(() => {
+    const d = new Date();
+    const pad = (n: number) => String(n).padStart(2, "0");
+    setToday(`${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`);
+  }, []);
+  const needsDate = rental && !rentalDate;
   const addItem = useCartStore((s) => s.addItem);
   const isLoading = useCartStore((s) => s.isLoading);
 
@@ -71,11 +80,12 @@ function ProductPage() {
       variantTitle: variant.title,
       price: variant.price,
       quantity: count,
+      rentalDate: rental ? rentalDate : null,
       selectedOptions: variant.selectedOptions,
     });
     toast.success(
       rental
-        ? `${node.title} added for ${count} day${count === 1 ? "" : "s"}`
+        ? `${node.title} added from ${formatRentalDate(rentalDate)} for ${count} day${count === 1 ? "" : "s"}`
         : `${node.title} added to your bag`,
     );
   };
@@ -100,7 +110,7 @@ function ProductPage() {
           to={rental ? "/rent" : "/unstitched"}
           className="eyebrow text-primary hover:underline"
         >
-          {rental ? "Rent by the day" : "Unstitched · yours to keep"}
+          {rental ? "Party & shadi wear · rent by the day" : "Unstitched · yours to keep"}
         </Link>
         <h1 className="mt-3 text-5xl">{node.title}</h1>
         <p className="mt-4 text-2xl text-primary">
@@ -128,6 +138,22 @@ function ProductPage() {
                 </button>
               ))}
             </div>
+          </div>
+        )}
+
+        {rental && (
+          <div className="mt-8">
+            <label htmlFor="rental-date" className="eyebrow mb-3 block text-muted-foreground">
+              Which day do you need it?
+            </label>
+            <input
+              id="rental-date"
+              type="date"
+              value={rentalDate}
+              min={today || undefined}
+              onChange={(e) => setRentalDate(e.target.value)}
+              className="rounded-full border border-border bg-card px-5 py-2.5 text-base outline-hidden focus:border-primary"
+            />
           </div>
         )}
 
@@ -173,18 +199,23 @@ function ProductPage() {
           size="lg"
           className="mt-6 w-full rounded-full"
           onClick={handleAdd}
-          disabled={isLoading || !variant?.availableForSale}
+          disabled={isLoading || !variant?.availableForSale || needsDate}
         >
           {isLoading ? (
             <Loader2 className="size-4 animate-spin" />
           ) : !variant?.availableForSale ? (
             "Unavailable"
+          ) : needsDate ? (
+            "Pick your day first"
           ) : rental ? (
             "Add rental to bag"
           ) : (
             "Add to bag"
           )}
         </Button>
+        <p className="mt-3 text-center text-sm text-muted-foreground">
+          No online payment. Your order goes to us on WhatsApp and we arrange payment there.
+        </p>
       </div>
     </main>
   );

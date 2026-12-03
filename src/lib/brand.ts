@@ -4,6 +4,8 @@ export const brand = {
   rentWord: "Libas",
   buyWord: "Lawn",
   tagline: "Rent the suit. Buy the fabric.",
+  // Digits only, with country code. Empty: WhatsApp opens and the customer picks the chat.
+  whatsappNumber: "923353301801",
   description:
-    "Rent ready-made suits by the day in small and medium, or buy unstitched dresses at gentle prices.",
+    "Rent party and shadi wear by the day in small and medium, or buy unstitched dresses at gentle prices. Order on WhatsApp.",
 } as const;
