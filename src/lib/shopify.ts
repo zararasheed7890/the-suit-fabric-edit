@@ -128,6 +128,11 @@ export const productQueryOptions = (handle: string) =>
     staleTime: 60_000,
   });
 
+/** Ask the Shopify image server for a copy no wider than needed. */
+export function sizedImage(url: string, width: number): string {
+  return `${url}${url.includes("?") ? "&" : "?"}width=${width}`;
+}
+
 export function isRental(product: ShopifyProduct): boolean {
   return product.node.tags.includes("rent");
 }

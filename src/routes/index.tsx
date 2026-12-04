@@ -1,10 +1,12 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { motion, useScroll, useSpring, useTransform } from "motion/react";
+import { motion, useScroll, useSpring, useTransform, type MotionValue } from "motion/react";
 import heroImg from "@/assets/hero.jpg";
 import {
   Curtain,
+  Drift,
   easeOut,
+  Float,
   Flower,
   Magnetic,
   Reveal,
@@ -21,7 +23,7 @@ import { RouteError, RouteNotFound } from "@/components/RouteStates";
 import { Button } from "@/components/ui/button";
 import { brand } from "@/lib/brand";
 import { formatMoney } from "@/lib/rental";
-import { productsQueryOptions } from "@/lib/shopify";
+import { productsQueryOptions, sizedImage, type ShopifyProduct } from "@/lib/shopify";
 
 export const Route = createFileRoute("/")({
   loader: async ({ context }) => {
@@ -70,6 +72,121 @@ const driftingPetals = [
   { left: "90%", size: 15, delay: 3, time: 16, color: "var(--sage-deep)" },
 ];
 
+/** A smaller dress photo that swings out from behind the main one and keeps swaying. */
+function FanPhoto({
+  product,
+  side,
+  x,
+  rotate,
+  delay,
+}: {
+  product: ShopifyProduct;
+  side: "left" | "right";
+  x: MotionValue<number>;
+  rotate: MotionValue<number>;
+  delay: number;
+}) {
+  const image = product.node.images.edges[0]?.node;
+  if (!image) return null;
+  const left = side === "left";
+  return (
+    <motion.div
+      className={`absolute z-0 w-[62%] ${left ? "-left-[32%] top-[16%]" : "-right-[32%] top-[30%]"}`}
+      style={{ x, rotate }}
+    >
+      <motion.div
+        initial={{ opacity: 0, x: left ? "70%" : "-70%", scale: 0.6 }}
+        animate={{ opacity: 1, x: "0%", scale: 1 }}
+        transition={{ type: "spring", stiffness: 60, damping: 11, delay }}
+      >
+        <Float y={left ? 14 : 10} rotate={left ? -2 : 2} time={left ? 7 : 5.5} delay={delay}>
+          <Link
+            to="/product/$handle"
+            params={{ handle: product.node.handle }}
+            aria-label={product.node.title}
+            className="arch group/fan block aspect-4/5 overflow-hidden border-4 border-card bg-blush shadow-soft"
+          >
+            <img
+              src={sizedImage(image.url, 500)}
+              alt={image.altText ?? product.node.title}
+              width={500}
+              height={625}
+              className="size-full object-cover object-top transition-[scale] duration-700 group-hover/fan:scale-110"
+            />
+          </Link>
+        </Float>
+      </motion.div>
+    </motion.div>
+  );
+}
+
+/** One of the two big doors into the shop: words on one side, a dress peeking up on the other. */
+function Door({
+  to,
+  tone,
+  flowerTone,
+  spin,
+  eyebrow,
+  word,
+  text,
+  cta,
+  product,
+}: {
+  to: "/rent" | "/unstitched";
+  tone: string;
+  flowerTone: string;
+  spin: number;
+  eyebrow: string;
+  word: string;
+  text: string;
+  cta: string;
+  product: ShopifyProduct | undefined;
+}) {
+  const image = product?.node.images.edges[0]?.node;
+  return (
+    <Tilt sheenClassName="rounded-3xl" max={5}>
+      <Link
+        to={to}
+        className={`group relative grid min-h-80 grid-cols-[minmax(0,1fr)_40%] items-end gap-5 overflow-hidden rounded-3xl p-8 sm:p-10 ${tone}`}
+      >
+        <ScrollSpin
+          speed={spin}
+          className={`absolute -top-20 -left-20 size-64 transition-[scale] duration-700 group-hover:scale-125 ${flowerTone}`}
+        >
+          <Flower className="size-full" />
+        </ScrollSpin>
+        <div className="relative self-center">
+          <p className="eyebrow opacity-70">{eyebrow}</p>
+          <h2 className="mt-3 text-5xl italic sm:text-6xl">
+            <SplitText text={word} />
+          </h2>
+          <p className="mt-3 max-w-xs opacity-80">{text}</p>
+          <span className="mt-6 inline-block border-b border-current pb-0.5 text-sm transition-[letter-spacing] duration-500 group-hover:tracking-widest">
+            {cta}
+          </span>
+        </div>
+        {image && (
+          <Float y={8} rotate={1} time={6.5} className="relative -mb-20 sm:-mb-24">
+            <div className="arch relative aspect-3/4 rotate-4 overflow-hidden border-4 border-card shadow-soft transition-[translate,rotate] duration-700 ease-out group-hover:-translate-y-12 group-hover:-rotate-2">
+              <Drift amount={6}>
+                <img
+                  src={sizedImage(image.url, 500)}
+                  alt=""
+                  loading="lazy"
+                  width={500}
+                  height={667}
+                  className="size-full object-cover object-top"
+                />
+              </Drift>
+              <Curtain delay={0.3} className={to === "/rent" ? "" : "bg-sage-deep"} />
+            </div>
+          </Float>
+        )}
+      </Link>
+    </Tilt>
+  );
+}
+
 function Index() {
   const { scrollY } = useScroll();
   const photoY = useTransform(scrollY, [0, 700], [0, 90]);
@@ -84,6 +201,17 @@ function Index() {
   const frameY = useTransform(py, (v) => v * -26);
   const stickerX = useTransform(px, (v) => v * 44);
   const stickerY = useTransform(py, (v) => v * 30);
+  // The two side photos fan further apart as the page scrolls and lean with the mouse.
+  const fanLeftX = useTransform(
+    [scrollY, px],
+    ([s = 0, p = 0]: number[]) => Math.min(s, 600) * -0.07 + p * 50,
+  );
+  const fanRightX = useTransform(
+    [scrollY, px],
+    ([s = 0, p = 0]: number[]) => Math.min(s, 600) * 0.07 + p * 70,
+  );
+  const fanLeftTurn = useTransform(scrollY, [0, 600], [-9, -18]);
+  const fanRightTurn = useTransform(scrollY, [0, 600], [8, 17]);
 
   const { data: rentals } = useSuspenseQuery(productsQueryOptions("rent"));
   const { data: fabrics } = useSuspenseQuery(productsQueryOptions("unstitched"));
@@ -96,7 +224,7 @@ function Index() {
   return (
     <main>
       <section
-        className="relative overflow-hidden"
+        className="hero-wash relative overflow-hidden"
         onPointerMove={(e) => {
           if (e.pointerType !== "mouse") return;
           const r = e.currentTarget.getBoundingClientRect();
@@ -182,27 +310,74 @@ function Index() {
               </Magnetic>
             </Reveal>
           </div>
-          <motion.div className="relative mx-auto w-full max-w-md" style={{ y: photoY }}>
+          <motion.div
+            className="relative mx-auto my-6 w-[62%] max-w-sm md:w-[66%]"
+            style={{ y: photoY }}
+          >
+            <ScrollSpin speed={0.08} className="absolute -inset-[34%] -z-10 text-blush-deep/25">
+              <Flower className="size-full" />
+            </ScrollSpin>
+            {rentals[0] && (
+              <FanPhoto
+                product={rentals[0]}
+                side="left"
+                x={fanLeftX}
+                rotate={fanLeftTurn}
+                delay={0.9}
+              />
+            )}
+            {rentals[1] && (
+              <FanPhoto
+                product={rentals[1]}
+                side="right"
+                x={fanRightX}
+                rotate={fanRightTurn}
+                delay={1.1}
+              />
+            )}
             <motion.div
-              className="arch absolute -right-4 top-6 size-full border border-primary/30"
+              className="arch absolute -right-4 top-6 z-10 size-full border border-primary/30"
               style={{ x: frameX, y: frameY }}
             />
-            <Tilt max={6}>
-              <div className="arch relative aspect-4/5 overflow-hidden shadow-soft">
-                <motion.img
-                  src={heroImg}
-                  alt="A woman in a blush embroidered suit beside rolls of floral lawn fabric"
-                  fetchPriority="high"
-                  width={1152}
-                  height={1440}
-                  className="size-full object-cover"
-                  initial={{ scale: 1.3 }}
-                  animate={{ scale: 1 }}
-                  transition={{ duration: 1.8, ease: easeOut }}
-                />
-                <Curtain delay={0.1} />
-              </div>
-            </Tilt>
+            <Float y={9} rotate={0.8} time={8} className="relative z-10">
+              <Tilt max={6}>
+                <div className="arch relative aspect-4/5 overflow-hidden border-4 border-card shadow-soft">
+                  <Drift amount={7}>
+                    <motion.img
+                      src={heroImg}
+                      alt="A woman in a blush embroidered suit beside rolls of floral lawn fabric"
+                      fetchPriority="high"
+                      width={1152}
+                      height={1440}
+                      className="size-full object-cover"
+                      initial={{ scale: 1.3 }}
+                      animate={{ scale: 1 }}
+                      transition={{ duration: 1.8, ease: easeOut }}
+                    />
+                  </Drift>
+                  <Curtain delay={0.1} />
+                </div>
+              </Tilt>
+            </Float>
+            <motion.div
+              aria-hidden
+              className="absolute -top-6 -right-8 z-30 size-24 rounded-full bg-card text-primary shadow-soft sm:size-28"
+              initial={{ scale: 0 }}
+              animate={{ scale: 1 }}
+              transition={{ type: "spring", stiffness: 140, damping: 10, delay: 1.5 }}
+            >
+              <svg viewBox="0 0 120 120" className="spin-slow size-full">
+                <defs>
+                  <path id="stamp-ring" d="M60 60 m-43 0 a43 43 0 1 1 86 0 a43 43 0 1 1 -86 0" />
+                </defs>
+                <text className="fill-current font-sans text-[10px] uppercase" textLength="262">
+                  <textPath href="#stamp-ring" textLength="262">
+                    wear it · love it · return it ·
+                  </textPath>
+                </text>
+              </svg>
+              <Flower className="absolute inset-0 m-auto size-9 text-blush-deep" />
+            </motion.div>
             {lowestRent !== null && (
               <motion.div
                 className="absolute -left-4 bottom-10 z-30 sm:-left-10"
@@ -236,57 +411,30 @@ function Index() {
 
       <section className="mx-auto mt-16 grid max-w-6xl gap-6 px-5 md:grid-cols-2">
         <Reveal>
-          <Tilt sheenClassName="rounded-3xl" max={5}>
-            <Link
-              to="/rent"
-              className="group relative block overflow-hidden rounded-3xl bg-blush p-10"
-            >
-              <ScrollSpin className="absolute -bottom-16 -right-16 size-60 text-blush-deep/50 transition-[scale] duration-700 group-hover:scale-125">
-                <Flower className="size-full" />
-              </ScrollSpin>
-              <div className="relative">
-                <p className="eyebrow text-secondary-foreground/70">For the occasion</p>
-                <h2 className="mt-3 text-5xl italic">
-                  <SplitText text={brand.rentWord} />
-                </h2>
-                <p className="mt-3 max-w-xs text-secondary-foreground/80">
-                  Party and shadi guest wear to rent — not bridal. Mostly medium, some small. Pay
-                  only for the days you wear it.
-                </p>
-                <span className="mt-6 inline-block border-b border-current pb-0.5 text-sm transition-[letter-spacing] duration-500 group-hover:tracking-widest">
-                  See suits to rent
-                </span>
-              </div>
-            </Link>
-          </Tilt>
+          <Door
+            to="/rent"
+            tone="bg-blush text-secondary-foreground"
+            flowerTone="text-blush-deep/45"
+            spin={0.12}
+            eyebrow="For the occasion"
+            word={brand.rentWord}
+            text="Party and shadi guest wear to rent — not bridal. Mostly medium, some small. Pay only for the days you wear it."
+            cta="See suits to rent"
+            product={rentals[2] ?? rentals[0]}
+          />
         </Reveal>
         <Reveal delay={0.15}>
-          <Tilt sheenClassName="rounded-3xl" max={5}>
-            <Link
-              to="/unstitched"
-              className="group relative block overflow-hidden rounded-3xl bg-sage p-10"
-            >
-              <ScrollSpin
-                speed={-0.12}
-                className="absolute -bottom-16 -right-16 size-60 text-sage-deep/35 transition-[scale] duration-700 group-hover:scale-125"
-              >
-                <Flower className="size-full" />
-              </ScrollSpin>
-              <div className="relative">
-                <p className="eyebrow text-accent-foreground/70">For keeps</p>
-                <h2 className="mt-3 text-5xl italic">
-                  <SplitText text={brand.buyWord} />
-                </h2>
-                <p className="mt-3 max-w-xs text-accent-foreground/80">
-                  Unstitched dresses from the brands you love, at prices that are kind to your
-                  budget.
-                </p>
-                <span className="mt-6 inline-block border-b border-current pb-0.5 text-sm transition-[letter-spacing] duration-500 group-hover:tracking-widest">
-                  See unstitched dresses
-                </span>
-              </div>
-            </Link>
-          </Tilt>
+          <Door
+            to="/unstitched"
+            tone="bg-sage text-accent-foreground"
+            flowerTone="text-sage-deep/30"
+            spin={-0.12}
+            eyebrow="For keeps"
+            word={brand.buyWord}
+            text="Unstitched dresses from the brands you love, at prices that are kind to your budget."
+            cta="See unstitched dresses"
+            product={fabrics[0]}
+          />
         </Reveal>
       </section>
 

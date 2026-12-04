@@ -103,6 +103,56 @@ export function Curtain({ delay = 0, className }: { delay?: number; className?: 
   );
 }
 
+/** The picture slides inside its frame as the page scrolls past, like looking through a window. */
+export function Drift({
+  children,
+  className,
+  amount = 8,
+}: {
+  children: ReactNode;
+  className?: string;
+  amount?: number;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "end start"] });
+  const y = useTransform(scrollYProgress, [0, 1], [`-${amount}%`, `${amount}%`]);
+  return (
+    <div ref={ref} className={cn("size-full overflow-hidden", className)}>
+      <motion.div className="size-full" style={{ y, scale: 1 + amount / 45 }}>
+        {children}
+      </motion.div>
+    </div>
+  );
+}
+
+/** Never quite still: a slow bob and sway, like a suit on a hanger in a breeze. */
+export function Float({
+  children,
+  className,
+  y = 12,
+  rotate = 1.5,
+  time = 6,
+  delay = 0,
+}: {
+  children: ReactNode;
+  className?: string;
+  y?: number;
+  rotate?: number;
+  time?: number;
+  delay?: number;
+}) {
+  const reduce = useReducedMotion();
+  return (
+    <motion.div
+      className={className}
+      animate={reduce ? {} : { y: [0, -y, 0], rotate: [0, rotate, 0] }}
+      transition={{ duration: time, delay, repeat: Infinity, ease: "easeInOut" }}
+    >
+      {children}
+    </motion.div>
+  );
+}
+
 /** Leans towards the pointer in 3D, with a soft light that follows it. */
 export function Tilt({
   children,

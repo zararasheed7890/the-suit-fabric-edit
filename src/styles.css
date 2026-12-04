@@ -242,6 +242,31 @@
   }
 }
 
+/* The round stamp's lettering turns forever. */
+@utility spin-slow {
+  animation: spin-slow 22s linear infinite;
+}
+@keyframes spin-slow {
+  to {
+    rotate: 360deg;
+  }
+}
+
+/* A warm wash behind the top of the home page. */
+@utility hero-wash {
+  background:
+    radial-gradient(
+      60% 55% at 78% 40%,
+      color-mix(in oklab, var(--blush) 75%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      45% 50% at 10% 85%,
+      color-mix(in oklab, var(--sage) 55%, transparent),
+      transparent 70%
+    );
+}
+
 /* The strike through "buy" draws itself. */
 @utility strike {
   position: relative;
@@ -385,6 +410,7 @@
   .tick,
   .pop,
   .breathe,
+  .spin-slow,
   .strike::after {
     animation: none;
   }

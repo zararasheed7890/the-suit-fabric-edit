@@ -3,7 +3,7 @@ import { Loader2 } from "lucide-react";
 import { motion } from "motion/react";
 import type { MouseEvent } from "react";
 import { toast } from "sonner";
-import { burstPetals, Curtain, Tilt } from "@/components/motion/fx";
+import { burstPetals, Curtain, Drift, Tilt } from "@/components/motion/fx";
 import { Button } from "@/components/ui/button";
 import { formatMoney } from "@/lib/rental";
 import { isRental, type ShopifyProduct } from "@/lib/shopify";
@@ -53,14 +53,16 @@ export function ProductCard({ product, index = 0 }: { product: ShopifyProduct; i
             style={{ viewTransitionName: `photo-${node.handle}` }}
           >
             {image && (
-              <img
-                src={image.url}
-                alt={image.altText ?? node.title}
-                loading="lazy"
-                width={800}
-                height={1000}
-                className="size-full object-cover transition-transform duration-700 group-hover:scale-105"
-              />
+              <Drift amount={4}>
+                <img
+                  src={image.url}
+                  alt={image.altText ?? node.title}
+                  loading="lazy"
+                  width={800}
+                  height={1000}
+                  className="size-full object-cover transition-transform duration-700 group-hover:scale-108"
+                />
+              </Drift>
             )}
             <Curtain delay={0.15 + (index % 3) * 0.14} className={rental ? "" : "bg-sage-deep"} />
           </div>
