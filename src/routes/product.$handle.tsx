@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Loader2, Minus, Plus } from "lucide-react";
+import { Loader2, Minus, Plus, ZoomIn } from "lucide-react";
 import { motion } from "motion/react";
 import type { MouseEvent } from "react";
 import { toast } from "sonner";
 import { burstPetals, easeOut, Reveal, SplitText, Tick, Tilt } from "@/components/motion/fx";
+import { PhotoZoom } from "@/components/PhotoZoom";
 import { RouteError, RouteNotFound } from "@/components/RouteStates";
 import { Button } from "@/components/ui/button";
 import { brand } from "@/lib/brand";
@@ -69,6 +70,7 @@ function ProductPage() {
   const variant = variants.find((v) => v.id === variantId) ?? firstAvailable;
   const images = node.images.edges.map((e) => e.node);
   const [photo, setPhoto] = useState(0);
+  const [zoomOpen, setZoomOpen] = useState(false);
   const image = images[photo] ?? images[0];
   const unit = variant ? parseFloat(variant.price.amount) : 0;
   const currency = variant?.price.currencyCode ?? "PKR";
@@ -101,8 +103,11 @@ function ProductPage() {
     <main className="mx-auto grid max-w-6xl gap-12 px-5 py-14 md:grid-cols-2">
       <div className="self-start">
         <Tilt max={5}>
-          <div
-            className={`arch aspect-4/5 overflow-hidden shadow-soft ${rental ? "bg-blush" : "bg-sage"}`}
+          <button
+            type="button"
+            aria-label={`See the full photo of ${node.title}`}
+            onClick={() => setZoomOpen(true)}
+            className={`arch relative block aspect-4/5 w-full cursor-zoom-in overflow-hidden shadow-soft ${rental ? "bg-blush" : "bg-sage"}`}
             style={{ viewTransitionName: `photo-${node.handle}` }}
           >
             {image && (
@@ -119,8 +124,21 @@ function ProductPage() {
                 className="size-full object-cover"
               />
             )}
-          </div>
+            {image && (
+              <span className="absolute bottom-4 left-1/2 flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-card/90 px-4 py-1.5 text-xs whitespace-nowrap text-foreground shadow-soft backdrop-blur-sm">
+                <ZoomIn className="size-3.5" /> Tap to see the full photo
+              </span>
+            )}
+          </button>
         </Tilt>
+        <PhotoZoom
+          images={images}
+          index={photo}
+          onIndexChange={setPhoto}
+          open={zoomOpen}
+          onOpenChange={setZoomOpen}
+          title={node.title}
+        />
         {images.length > 1 && (
           <div className="mt-5 flex justify-center gap-3">
             {images.map((img, i) => (

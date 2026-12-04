@@ -39,3 +39,4 @@ use the editor.
 - Animation building blocks (reveal, tilt, ribbon, petals, stitch, tick) live in `src/components/motion/fx.tsx` on the `motion` package; pages compose them rather than hand-rolling effects. Why: one motion language across the shop.
 - Page changes use the router's view transitions (`defaultViewTransition`) with the arch reveal in `src/styles.css`; a product photo carries `viewTransitionName: photo-<handle>` on both card and product page. Why: the photo travels between pages.
 - An element that starts hidden inside an `overflow-hidden` parent must put `whileInView` on that parent, not itself. Why: a clipped element never counts as in view and stays invisible.
+- Full-screen photo viewing and zoom go through `src/components/PhotoZoom.tsx`; the product page photo opens it. Why: arch frames crop photos, so the whole picture needs one shared viewer.
