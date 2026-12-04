@@ -67,7 +67,9 @@ function ProductPage() {
   const isLoading = useCartStore((s) => s.isLoading);
 
   const variant = variants.find((v) => v.id === variantId) ?? firstAvailable;
-  const image = node.images.edges[0]?.node;
+  const images = node.images.edges.map((e) => e.node);
+  const [photo, setPhoto] = useState(0);
+  const image = images[photo] ?? images[0];
   const unit = variant ? parseFloat(variant.price.amount) : 0;
   const currency = variant?.price.currencyCode ?? "PKR";
   const total = rental ? rentalTotal(unit, count) : unit * count;
@@ -97,26 +99,45 @@ function ProductPage() {
 
   return (
     <main className="mx-auto grid max-w-6xl gap-12 px-5 py-14 md:grid-cols-2">
-      <Tilt max={5} className="self-start">
-        <div
-          className={`arch aspect-4/5 overflow-hidden shadow-soft ${rental ? "bg-blush" : "bg-sage"}`}
-          style={{ viewTransitionName: `photo-${node.handle}` }}
-        >
-          {image && (
-            <motion.img
-              initial={{ scale: 1.2 }}
-              animate={{ scale: 1 }}
-              transition={{ duration: 1.6, ease: easeOut }}
-              src={image.url}
-              alt={image.altText ?? node.title}
-              fetchPriority="high"
-              width={1152}
-              height={1440}
-              className="size-full object-cover"
-            />
-          )}
-        </div>
-      </Tilt>
+      <div className="self-start">
+        <Tilt max={5}>
+          <div
+            className={`arch aspect-4/5 overflow-hidden shadow-soft ${rental ? "bg-blush" : "bg-sage"}`}
+            style={{ viewTransitionName: `photo-${node.handle}` }}
+          >
+            {image && (
+              <motion.img
+                key={image.url}
+                initial={{ scale: 1.2 }}
+                animate={{ scale: 1 }}
+                transition={{ duration: 1.6, ease: easeOut }}
+                src={image.url}
+                alt={image.altText ?? node.title}
+                fetchPriority="high"
+                width={1152}
+                height={1440}
+                className="size-full object-cover"
+              />
+            )}
+          </div>
+        </Tilt>
+        {images.length > 1 && (
+          <div className="mt-5 flex justify-center gap-3">
+            {images.map((img, i) => (
+              <button
+                key={img.url}
+                type="button"
+                aria-label={img.altText ?? `Photo ${i + 1}`}
+                aria-pressed={i === photo}
+                onClick={() => setPhoto(i)}
+                className="arch h-24 w-18 overflow-hidden border-2 border-transparent opacity-60 transition-all hover:opacity-100 aria-pressed:border-primary aria-pressed:opacity-100"
+              >
+                <img src={img.url} alt="" loading="lazy" className="size-full object-cover" />
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
 
       <Reveal className="md:pt-10" delay={0.25}>
         <Link
