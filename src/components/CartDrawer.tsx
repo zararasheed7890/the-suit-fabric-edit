@@ -49,10 +49,18 @@ export function CartDrawer() {
   return (
     <Sheet open={isOpen} onOpenChange={setIsOpen}>
       <SheetTrigger asChild>
-        <Button variant="ghost" size="icon" className="relative rounded-full" aria-label="Open bag">
-          <ShoppingBag className="size-5" />
+        <Button
+          variant="ghost"
+          size="icon"
+          className="group/bag relative rounded-full"
+          aria-label="Open bag"
+        >
+          <ShoppingBag className="size-5 transition-transform duration-300 group-hover/bag:-rotate-12 group-hover/bag:scale-110" />
           {totalItems > 0 && (
-            <span className="absolute -right-1 -top-1 flex size-5 items-center justify-center rounded-full bg-primary text-[0.65rem] font-medium text-primary-foreground">
+            <span
+              key={totalItems}
+              className="pop absolute -right-1 -top-1 flex size-5 items-center justify-center rounded-full bg-primary text-[0.65rem] font-medium text-primary-foreground"
+            >
               {totalItems}
             </span>
           )}
@@ -99,7 +107,9 @@ export function CartDrawer() {
                             ...item.selectedOptions
                               .map((o) => o.value)
                               .filter((v) => v !== "Default Title"),
-                            ...(item.rentalDate ? [`from ${formatRentalDate(item.rentalDate)}`] : []),
+                            ...(item.rentalDate
+                              ? [`from ${formatRentalDate(item.rentalDate)}`]
+                              : []),
                           ].join(" · ")}
                         </p>
                         <div className="mt-2 flex items-center justify-between gap-2">

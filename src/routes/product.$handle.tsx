@@ -2,7 +2,10 @@ import { useEffect, useState } from "react";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Loader2, Minus, Plus } from "lucide-react";
+import { motion } from "motion/react";
+import type { MouseEvent } from "react";
 import { toast } from "sonner";
+import { burstPetals, easeOut, Reveal, SplitText, Tick, Tilt } from "@/components/motion/fx";
 import { RouteError, RouteNotFound } from "@/components/RouteStates";
 import { Button } from "@/components/ui/button";
 import { brand } from "@/lib/brand";
@@ -72,8 +75,9 @@ function ProductPage() {
 
   const change = (next: number) => setCount(rental ? clampRentalDays(next) : Math.max(1, next));
 
-  const handleAdd = async () => {
+  const handleAdd = async (e: MouseEvent<HTMLButtonElement>) => {
     if (!variant) return;
+    const r = e.currentTarget.getBoundingClientRect();
     await addItem({
       product,
       variantId: variant.id,
@@ -83,6 +87,7 @@ function ProductPage() {
       rentalDate: rental ? rentalDate : null,
       selectedOptions: variant.selectedOptions,
     });
+    burstPetals(r.left + r.width / 2, r.top);
     toast.success(
       rental
         ? `${node.title} added from ${formatRentalDate(rentalDate)} for ${count} day${count === 1 ? "" : "s"}`
@@ -92,27 +97,37 @@ function ProductPage() {
 
   return (
     <main className="mx-auto grid max-w-6xl gap-12 px-5 py-14 md:grid-cols-2">
-      <div className={`arch aspect-4/5 overflow-hidden shadow-soft ${rental ? "bg-blush" : "bg-sage"}`}>
-        {image && (
-          <img
-            src={image.url}
-            alt={image.altText ?? node.title}
-            fetchPriority="high"
-            width={1152}
-            height={1440}
-            className="size-full object-cover"
-          />
-        )}
-      </div>
+      <Tilt max={5} className="self-start">
+        <div
+          className={`arch aspect-4/5 overflow-hidden shadow-soft ${rental ? "bg-blush" : "bg-sage"}`}
+          style={{ viewTransitionName: `photo-${node.handle}` }}
+        >
+          {image && (
+            <motion.img
+              initial={{ scale: 1.2 }}
+              animate={{ scale: 1 }}
+              transition={{ duration: 1.6, ease: easeOut }}
+              src={image.url}
+              alt={image.altText ?? node.title}
+              fetchPriority="high"
+              width={1152}
+              height={1440}
+              className="size-full object-cover"
+            />
+          )}
+        </div>
+      </Tilt>
 
-      <div className="md:pt-10">
+      <Reveal className="md:pt-10" delay={0.25}>
         <Link
           to={rental ? "/rent" : "/unstitched"}
           className="eyebrow text-primary hover:underline"
         >
           {rental ? "Party & shadi wear · rent by the day" : "Unstitched · yours to keep"}
         </Link>
-        <h1 className="mt-3 text-5xl">{node.title}</h1>
+        <h1 className="mt-3 text-5xl">
+          <SplitText text={node.title} start={3} />
+        </h1>
         <p className="mt-4 text-2xl text-primary">
           {formatMoney(unit, currency)}
           {rental && <span className="text-base text-muted-foreground"> per day</span>}
@@ -152,8 +167,13 @@ function ProductPage() {
               value={rentalDate}
               min={today || undefined}
               onChange={(e) => setRentalDate(e.target.value)}
-              className="rounded-full border border-border bg-card px-5 py-2.5 text-base outline-hidden focus:border-primary"
+              className="rounded-full border border-border bg-card px-5 py-2.5 text-base outline-hidden transition-shadow focus:border-primary focus:shadow-soft"
             />
+            {rentalDate && (
+              <p className="mt-3 font-hand text-2xl text-sage-deep">
+                <Tick value={`see you on ${formatRentalDate(rentalDate)} ✿`} />
+              </p>
+            )}
           </div>
         )}
 
@@ -172,7 +192,7 @@ function ProductPage() {
               <Minus className="size-4" />
             </Button>
             <span className="min-w-20 text-center text-lg" data-testid="count">
-              {rental ? `${count} day${count === 1 ? "" : "s"}` : count}
+              <Tick value={rental ? `${count} day${count === 1 ? "" : "s"}` : count} />
             </span>
             <Button
               variant="outline"
@@ -191,7 +211,7 @@ function ProductPage() {
             {rental ? `Rental for ${count} day${count === 1 ? "" : "s"}` : "Total"}
           </span>
           <span className="font-display text-3xl" data-testid="product-total">
-            {formatMoney(total, currency)}
+            <Tick value={formatMoney(total, currency)} />
           </span>
         </div>
 
@@ -216,7 +236,7 @@ function ProductPage() {
         <p className="mt-3 text-center text-sm text-muted-foreground">
           No online payment. Your order goes to us on WhatsApp and we arrange payment there.
         </p>
-      </div>
+      </Reveal>
     </main>
   );
 }

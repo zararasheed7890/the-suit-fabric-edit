@@ -18,12 +18,29 @@ export function formatMoney(amount: number | string, currencyCode: string): stri
 }
 
 // What a client keeps by renting (one day per function) instead of buying a new suit each time.
-export function savingsFromRenting(buyPrice: number, rentPerDay: number, functions: number): number {
+export function savingsFromRenting(
+  buyPrice: number,
+  rentPerDay: number,
+  functions: number,
+): number {
   return (buyPrice - rentPerDay) * functions;
 }
 
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"] as const;
+const MONTHS = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+] as const;
 
 // "2026-12-12" -> "Sat, 12 Dec 2026"; timezone-independent.
 export function formatRentalDate(isoDate: string): string {

@@ -1,12 +1,15 @@
 import { Link } from "@tanstack/react-router";
 import { Loader2 } from "lucide-react";
+import { motion } from "motion/react";
+import type { MouseEvent } from "react";
 import { toast } from "sonner";
+import { burstPetals, Curtain, Tilt } from "@/components/motion/fx";
 import { Button } from "@/components/ui/button";
 import { formatMoney } from "@/lib/rental";
 import { isRental, type ShopifyProduct } from "@/lib/shopify";
 import { useCartStore } from "@/stores/cartStore";
 
-export function ProductCard({ product }: { product: ShopifyProduct }) {
+export function ProductCard({ product, index = 0 }: { product: ShopifyProduct; index?: number }) {
   const addItem = useCartStore((s) => s.addItem);
   const isLoading = useCartStore((s) => s.isLoading);
   const { node } = product;
@@ -17,8 +20,9 @@ export function ProductCard({ product }: { product: ShopifyProduct }) {
   const sizes = node.options.find((o) => o.name === "Size")?.values ?? [];
   const price = node.priceRange.minVariantPrice;
 
-  const handleAdd = async () => {
+  const handleAdd = async (e: MouseEvent<HTMLButtonElement>) => {
     if (!variant) return;
+    const r = e.currentTarget.getBoundingClientRect();
     await addItem({
       product,
       variantId: variant.id,
@@ -28,31 +32,46 @@ export function ProductCard({ product }: { product: ShopifyProduct }) {
       rentalDate: null,
       selectedOptions: variant.selectedOptions,
     });
+    burstPetals(r.left + r.width / 2, r.top);
     toast.success(`${node.title} added to your bag`);
   };
 
   return (
-    <article className="group flex flex-col">
+    // Each card drops in and sways once, like a suit being hung on the rail.
+    <motion.article
+      className="group flex flex-col"
+      style={{ transformOrigin: "50% 0%" }}
+      initial={{ opacity: 0, y: 60, rotate: index % 2 ? 5 : -5 }}
+      whileInView={{ opacity: 1, y: 0, rotate: 0 }}
+      viewport={{ once: true, margin: "0px 0px -8% 0px" }}
+      transition={{ type: "spring", stiffness: 70, damping: 9, delay: (index % 3) * 0.14 }}
+    >
       <Link to="/product/$handle" params={{ handle: node.handle }} className="block">
-        <div
-          className={`arch aspect-4/5 overflow-hidden ${rental ? "bg-blush" : "bg-sage"} shadow-soft`}
-        >
-          {image && (
-            <img
-              src={image.url}
-              alt={image.altText ?? node.title}
-              loading="lazy"
-              width={800}
-              height={1000}
-              className="size-full object-cover transition-transform duration-700 group-hover:scale-105"
-            />
-          )}
-        </div>
+        <Tilt>
+          <div
+            className={`arch relative aspect-4/5 overflow-hidden ${rental ? "bg-blush" : "bg-sage"} shadow-soft`}
+            style={{ viewTransitionName: `photo-${node.handle}` }}
+          >
+            {image && (
+              <img
+                src={image.url}
+                alt={image.altText ?? node.title}
+                loading="lazy"
+                width={800}
+                height={1000}
+                className="size-full object-cover transition-transform duration-700 group-hover:scale-105"
+              />
+            )}
+            <Curtain delay={0.15 + (index % 3) * 0.14} className={rental ? "" : "bg-sage-deep"} />
+          </div>
+        </Tilt>
         <div className="mt-4 text-center">
           <p className="eyebrow text-muted-foreground">
             {rental ? `Party & shadi · ${sizes.join(" / ") || "One size"}` : "Unstitched"}
           </p>
-          <h3 className="mt-1 text-2xl">{node.title}</h3>
+          <h3 className="mt-1 text-2xl transition-[letter-spacing,color] duration-500 group-hover:tracking-wide group-hover:text-primary">
+            {node.title}
+          </h3>
           <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{node.description}</p>
           <p className="mt-2 font-medium text-primary">
             {formatMoney(price.amount, price.currencyCode)}
@@ -82,7 +101,7 @@ export function ProductCard({ product }: { product: ShopifyProduct }) {
           )}
         </Button>
       )}
-    </article>
+    </motion.article>
   );
 }
 
@@ -102,8 +121,8 @@ export function ProductGrid({ products }: { products: ShopifyProduct[] }) {
           : "grid gap-x-8 gap-y-14 sm:grid-cols-2 lg:grid-cols-3"
       }
     >
-      {products.map((p) => (
-        <ProductCard key={p.node.id} product={p} />
+      {products.map((p, i) => (
+        <ProductCard key={p.node.id} product={p} index={i} />
       ))}
     </div>
   );

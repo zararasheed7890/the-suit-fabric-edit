@@ -8,10 +8,12 @@ import {
   Scripts,
   type ErrorComponentProps,
 } from "@tanstack/react-router";
+import { MotionConfig } from "motion/react";
 import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
+import { PetalTrail } from "@/components/motion/fx";
 import { SiteFooter, SiteHeader } from "@/components/SiteChrome";
 import { Toaster } from "@/components/ui/sonner";
 import { useCartSync } from "@/hooks/useCartSync";
@@ -135,9 +137,12 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <SiteHeader />
-      <Outlet />
-      <SiteFooter />
+      <MotionConfig reducedMotion="user">
+        <SiteHeader />
+        <Outlet />
+        <SiteFooter />
+        <PetalTrail />
+      </MotionConfig>
       <Toaster position="top-center" />
     </QueryClientProvider>
   );

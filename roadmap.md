@@ -8,3 +8,4 @@
 - [x] Interactive "why buy, rent it" savings section
 - [x] More hand-made, less generic look and wording
 - [x] WhatsApp number: +92 335 3301801
+- [x] Motion everywhere: arch page transitions, petals, tilting photos, moving ribbons, animated headings and numbers

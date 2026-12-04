@@ -41,7 +41,11 @@ export function buildOrderMessage(shopName: string, lines: OrderLine[]): string 
     }
     out.push("");
   }
-  out.push(`*Total: ${formatMoney(orderTotal(lines), currency)}*`, "", "Please confirm and share payment details.");
+  out.push(
+    `*Total: ${formatMoney(orderTotal(lines), currency)}*`,
+    "",
+    "Please confirm and share payment details.",
+  );
   return out.join("\n");
 }
 

@@ -1,5 +1,7 @@
+import { motion } from "motion/react";
 import { useState } from "react";
 import { ClientOnly, Link } from "@tanstack/react-router";
+import { easeOut, Reveal, SplitText, Tick } from "@/components/motion/fx";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import { formatMoney, savingsFromRenting } from "@/lib/rental";
@@ -29,10 +31,10 @@ export function SavingsCalculator({
 
   return (
     <div className="grid items-center gap-12 md:grid-cols-[1.1fr_0.9fr]">
-      <div>
+      <Reveal>
         <p className="font-hand text-3xl text-primary">be honest…</p>
         <h2 className="mt-1 text-4xl sm:text-5xl">
-          You'll wear it once, post it once, and never touch it again.
+          <SplitText text="You'll wear it once, post it once, and never touch it again." />
         </h2>
         <p className="mt-4 max-w-md text-muted-foreground">
           So why pay full price for it? Slide and see what renting leaves in your purse.
@@ -45,7 +47,7 @@ export function SavingsCalculator({
                 Functions this season
               </label>
               <span className="font-display text-3xl" data-testid="functions">
-                {functions}
+                <Tick value={functions} />
               </span>
             </div>
             <ClientOnly fallback={<div className="h-4" />}>
@@ -58,14 +60,18 @@ export function SavingsCalculator({
                 onValueChange={(v) => setFunctions(v[0] ?? 1)}
               />
             </ClientOnly>
-            <p className="mt-2 font-hand text-xl text-sage-deep">{mood}</p>
+            <p className="mt-2 font-hand text-xl text-sage-deep">
+              <Tick value={mood ?? ""} />
+            </p>
           </div>
           <div>
             <div className="mb-3 flex items-baseline justify-between gap-4">
               <label id="buy-label" className="eyebrow text-muted-foreground">
                 A new party suit costs you about
               </label>
-              <span className="font-display text-3xl">{formatMoney(buyPrice, currency)}</span>
+              <span className="font-display text-3xl">
+                <Tick value={formatMoney(buyPrice, currency)} />
+              </span>
             </div>
             <ClientOnly fallback={<div className="h-4" />}>
               <Slider
@@ -79,10 +85,22 @@ export function SavingsCalculator({
             </ClientOnly>
           </div>
         </div>
-      </div>
+      </Reveal>
 
-      <div className="mx-auto w-full max-w-sm -rotate-2 drop-shadow-xl">
-        <div className="receipt px-7 pb-12 pt-8">
+      {/* The bill prints out of nowhere, then leans further the more functions you add. */}
+      <motion.div
+        className="mx-auto w-full max-w-sm drop-shadow-xl"
+        initial={{ rotate: -2 }}
+        animate={{ rotate: -2 + (functions - 4) * 0.7 }}
+        transition={{ type: "spring", stiffness: 220, damping: 9 }}
+      >
+        <motion.div
+          className="receipt px-7 pb-12 pt-8"
+          initial={{ clipPath: "inset(0% 0% 100% 0%)", y: -40 }}
+          whileInView={{ clipPath: "inset(0% 0% 0% 0%)", y: 0 }}
+          viewport={{ once: true, margin: "0px 0px -20% 0px" }}
+          transition={{ duration: 1.5, ease: easeOut }}
+        >
           <p className="text-center font-display text-2xl italic">the cupboard bill</p>
           <p className="eyebrow mt-1 text-center text-muted-foreground">
             {functions} function{functions === 1 ? "" : "s"}
@@ -91,12 +109,14 @@ export function SavingsCalculator({
             <div className="flex justify-between gap-4">
               <span>Buying a new suit each time</span>
               <span className="line-through decoration-primary">
-                {formatMoney(buying, currency)}
+                <Tick value={formatMoney(buying, currency)} />
               </span>
             </div>
             <div className="flex justify-between gap-4">
               <span>Renting from us, a day each</span>
-              <span>{formatMoney(renting, currency)}</span>
+              <span>
+                <Tick value={formatMoney(renting, currency)} />
+              </span>
             </div>
           </div>
           <div className="dotted-rule mt-5 pt-5 text-center">
@@ -104,7 +124,7 @@ export function SavingsCalculator({
               <>
                 <p className="eyebrow text-muted-foreground">Stays in your purse</p>
                 <p className="mt-1 font-display text-5xl text-primary" data-testid="saved">
-                  {formatMoney(saved, currency)}
+                  <Tick value={formatMoney(saved, currency)} />
                 </p>
                 <p className="mt-2 font-hand text-2xl text-sage-deep">that's a lot of salami.</p>
               </>
@@ -117,8 +137,8 @@ export function SavingsCalculator({
           <Button asChild className="mt-6 w-full rounded-full">
             <Link to="/rent">Fine, show me the dresses</Link>
           </Button>
-        </div>
-      </div>
+        </motion.div>
+      </motion.div>
     </div>
   );
 }
