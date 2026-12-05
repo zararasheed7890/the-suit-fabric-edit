@@ -151,7 +151,7 @@ function Door({
       >
         <ScrollSpin
           speed={spin}
-          className={`absolute -top-20 -left-20 size-64 transition-[scale] duration-700 group-hover:scale-125 ${flowerTone}`}
+          className={`absolute -top-32 -left-32 size-64 transition-[scale] duration-700 group-hover:scale-125 ${flowerTone}`}
         >
           <Flower className="size-full" />
         </ScrollSpin>

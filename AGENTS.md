@@ -36,7 +36,7 @@ use the editor.
 - Every photo uses the `arch` utility from `src/styles.css`. Why: it is the shop's signature shape.
 - Orders never use Shopify checkout: the bag builds a pre-filled WhatsApp message via `src/lib/whatsapp.ts` (tested in `src/test/whatsapp.test.ts`); the number lives in `src/lib/brand.ts`. Why: the owner takes orders and payment on WhatsApp.
 - A rental needs a chosen date (`rentalDate` on the cart item) before it can be added. Why: the owner must know which day the dress is needed.
-- Animation building blocks (reveal, tilt, ribbon, petals, stitch, tick) live in `src/components/motion/fx.tsx` on the `motion` package; pages compose them rather than hand-rolling effects. Why: one motion language across the shop.
+- Animation building blocks (reveal, tilt, drift, float, ribbon, petals, stitch, tick) live in `src/components/motion/fx.tsx` on the `motion` package; pages compose them rather than hand-rolling effects. Why: one motion language across the shop.
 - Page changes use the router's view transitions (`defaultViewTransition`) with the arch reveal in `src/styles.css`; a product photo carries `viewTransitionName: photo-<handle>` on both card and product page. Why: the photo travels between pages.
 - An element that starts hidden inside an `overflow-hidden` parent must put `whileInView` on that parent, not itself. Why: a clipped element never counts as in view and stays invisible.
 - Full-screen photo viewing and zoom go through `src/components/PhotoZoom.tsx`; the product page photo opens it. Why: arch frames crop photos, so the whole picture needs one shared viewer.
