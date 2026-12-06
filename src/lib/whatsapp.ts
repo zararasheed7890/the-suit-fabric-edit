@@ -49,6 +49,12 @@ export function buildOrderMessage(shopName: string, lines: OrderLine[]): string 
   return out.join("\n");
 }
 
+/** A note asking to be told when the unstitched side opens, naming the fabrics the customer wants. */
+export function buildNotifyMessage(shopName: string, fabrics: string[]): string {
+  const wanted = fabrics.length > 0 ? ` I'm waiting for: ${fabrics.join(", ")}.` : "";
+  return `Assalam o Alaikum! Please tell me when unstitched dresses arrive at ${shopName}.${wanted}`;
+}
+
 export function whatsappOrderUrl(number: string, message: string): string {
   const digits = number.replace(/\D/g, "");
   return `https://wa.me/${digits}?text=${encodeURIComponent(message)}`;

@@ -1,37 +1,22 @@
 import { Link } from "@tanstack/react-router";
-import { Loader2 } from "lucide-react";
 import { motion } from "motion/react";
 import type { MouseEvent } from "react";
 import { toast } from "sonner";
 import { burstPetals, Curtain, Drift, Tilt } from "@/components/motion/fx";
 import { Button } from "@/components/ui/button";
 import { formatMoney } from "@/lib/rental";
-import { isRental, type ShopifyProduct } from "@/lib/shopify";
+import { CURRENCY, isRental, type Product } from "@/lib/products";
 import { useCartStore } from "@/stores/cartStore";
 
-export function ProductCard({ product, index = 0 }: { product: ShopifyProduct; index?: number }) {
+export function ProductCard({ product, index = 0 }: { product: Product; index?: number }) {
   const addItem = useCartStore((s) => s.addItem);
-  const isLoading = useCartStore((s) => s.isLoading);
-  const { node } = product;
+  const node = product;
   const rental = isRental(product);
-  const image = node.images.edges[0]?.node;
-  const variant =
-    node.variants.edges.find((v) => v.node.availableForSale)?.node ?? node.variants.edges[0]?.node;
-  const sizes = node.options.find((o) => o.name === "Size")?.values ?? [];
-  const price = node.priceRange.minVariantPrice;
+  const image = product.images[0];
 
-  const handleAdd = async (e: MouseEvent<HTMLButtonElement>) => {
-    if (!variant) return;
+  const handleAdd = (e: MouseEvent<HTMLButtonElement>) => {
     const r = e.currentTarget.getBoundingClientRect();
-    await addItem({
-      product,
-      variantId: variant.id,
-      variantTitle: variant.title,
-      price: variant.price,
-      quantity: 1,
-      rentalDate: null,
-      selectedOptions: variant.selectedOptions,
-    });
+    addItem({ product, quantity: 1, rentalDate: null });
     burstPetals(r.left + r.width / 2, r.top);
     toast.success(`${node.title} added to your bag`);
   };
@@ -55,8 +40,8 @@ export function ProductCard({ product, index = 0 }: { product: ShopifyProduct; i
             {image && (
               <Drift amount={4}>
                 <img
-                  src={image.url}
-                  alt={image.altText ?? node.title}
+                  src={image}
+                  alt={node.title}
                   loading="lazy"
                   width={800}
                   height={1000}
@@ -69,19 +54,23 @@ export function ProductCard({ product, index = 0 }: { product: ShopifyProduct; i
         </Tilt>
         <div className="mt-4 text-center">
           <p className="eyebrow text-muted-foreground">
-            {rental ? `Party & shadi · ${sizes.join(" / ") || "One size"}` : "Unstitched"}
+            {rental ? `Party & shadi · ${node.size}` : "Unstitched"}
           </p>
           <h3 className="mt-1 text-2xl transition-[letter-spacing,color] duration-500 group-hover:tracking-wide group-hover:text-primary">
             {node.title}
           </h3>
           <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{node.description}</p>
           <p className="mt-2 font-medium text-primary">
-            {formatMoney(price.amount, price.currencyCode)}
+            {formatMoney(node.price, CURRENCY)}
             {rental && <span className="font-normal text-muted-foreground"> / day</span>}
           </p>
         </div>
       </Link>
-      {rental ? (
+      {!node.available ? (
+        <Button variant="outline" className="mx-auto mt-3 rounded-full px-6" disabled>
+          Booked for now
+        </Button>
+      ) : rental ? (
         <Button asChild variant="outline" className="mx-auto mt-3 rounded-full px-6">
           <Link to="/product/$handle" params={{ handle: node.handle }}>
             Pick your day
@@ -92,26 +81,19 @@ export function ProductCard({ product, index = 0 }: { product: ShopifyProduct; i
           variant="outline"
           className="mx-auto mt-3 rounded-full px-6"
           onClick={handleAdd}
-          disabled={isLoading || !variant?.availableForSale}
         >
-          {isLoading ? (
-            <Loader2 className="size-4 animate-spin" />
-          ) : !variant?.availableForSale ? (
-            "Unavailable"
-          ) : (
-            "Add to bag"
-          )}
+          Add to bag
         </Button>
       )}
     </motion.article>
   );
 }
 
-export function ProductGrid({ products }: { products: ShopifyProduct[] }) {
+export function ProductGrid({ products }: { products: Product[] }) {
   if (products.length === 0) {
     return (
       <p className="arch mx-auto max-w-sm border border-dashed border-border px-8 py-16 text-center text-muted-foreground">
-        No products found
+        Nothing on the rail just yet
       </p>
     );
   }
@@ -124,7 +106,7 @@ export function ProductGrid({ products }: { products: ShopifyProduct[] }) {
       }
     >
       {products.map((p, i) => (
-        <ProductCard key={p.node.id} product={p} index={i} />
+        <ProductCard key={p.id} product={p} index={i} />
       ))}
     </div>
   );

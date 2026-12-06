@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { Loader2, MessageCircle, Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
+import { useState } from "react";
+import { MessageCircle, Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -11,35 +11,27 @@ import {
 } from "@/components/ui/sheet";
 import { brand } from "@/lib/brand";
 import { formatMoney, formatRentalDate } from "@/lib/rental";
-import { isRental } from "@/lib/shopify";
+import { CURRENCY, isRental } from "@/lib/products";
 import { buildOrderMessage, whatsappOrderUrl } from "@/lib/whatsapp";
 import { useCartStore } from "@/stores/cartStore";
 
 export function CartDrawer() {
   const [isOpen, setIsOpen] = useState(false);
-  const { items, isLoading, isSyncing, updateQuantity, removeItem, syncCart } = useCartStore();
+  const { items, updateQuantity, removeItem } = useCartStore();
   const totalItems = items.length;
-  const totalPrice = items.reduce((sum, i) => sum + parseFloat(i.price.amount) * i.quantity, 0);
-  const currency = items[0]?.price.currencyCode ?? "PKR";
-
-  useEffect(() => {
-    if (isOpen) void syncCart();
-  }, [isOpen, syncCart]);
+  const totalPrice = items.reduce((sum, i) => sum + i.product.price * i.quantity, 0);
 
   // Orders and payment are arranged on WhatsApp, never through an online checkout.
   const handleOrder = () => {
     const message = buildOrderMessage(
       brand.name,
       items.map((i) => ({
-        title: i.product.node.title,
-        option: i.selectedOptions
-          .map((o) => o.value)
-          .filter((v) => v !== "Default Title")
-          .join(", "),
+        title: i.product.title,
+        option: isRental(i.product) ? i.product.size : "",
         rental: isRental(i.product),
         quantity: i.quantity,
-        unitPrice: parseFloat(i.price.amount),
-        currency: i.price.currencyCode,
+        unitPrice: i.product.price,
+        currency: CURRENCY,
         rentalDate: i.rentalDate ?? null,
       })),
     );
@@ -86,27 +78,27 @@ export function CartDrawer() {
               <ul className="min-h-0 flex-1 space-y-5 overflow-y-auto pr-1">
                 {items.map((item) => {
                   const rental = isRental(item.product);
-                  const image = item.product.node.images.edges[0]?.node;
-                  const line = parseFloat(item.price.amount) * item.quantity;
+                  const image = item.product.images[0];
+                  const line = item.product.price * item.quantity;
+                  const id = item.product.id;
                   return (
-                    <li key={item.variantId} className="flex gap-4">
+                    <li key={id} className="flex gap-4">
                       <div className="arch h-24 w-18 shrink-0 overflow-hidden bg-secondary">
                         {image && (
                           <img
-                            src={image.url}
-                            alt={item.product.node.title}
+                            src={image}
+                            alt={item.product.title}
+                            loading="lazy"
                             className="size-full object-cover"
                           />
                         )}
                       </div>
                       <div className="min-w-0 flex-1">
                         <p className="eyebrow text-muted-foreground">{rental ? "Rent" : "Buy"}</p>
-                        <h4 className="truncate font-display text-xl">{item.product.node.title}</h4>
+                        <h4 className="truncate font-display text-xl">{item.product.title}</h4>
                         <p className="text-sm text-muted-foreground">
                           {[
-                            ...item.selectedOptions
-                              .map((o) => o.value)
-                              .filter((v) => v !== "Default Title"),
+                            ...(rental ? [item.product.size] : []),
                             ...(item.rentalDate
                               ? [`from ${formatRentalDate(item.rentalDate)}`]
                               : []),
@@ -119,7 +111,7 @@ export function CartDrawer() {
                               size="icon"
                               className="size-7 rounded-full"
                               aria-label={rental ? "One day less" : "One less"}
-                              onClick={() => updateQuantity(item.variantId, item.quantity - 1)}
+                              onClick={() => updateQuantity(id, item.quantity - 1)}
                             >
                               <Minus className="size-3" />
                             </Button>
@@ -133,13 +125,13 @@ export function CartDrawer() {
                               size="icon"
                               className="size-7 rounded-full"
                               aria-label={rental ? "One day more" : "One more"}
-                              onClick={() => updateQuantity(item.variantId, item.quantity + 1)}
+                              onClick={() => updateQuantity(id, item.quantity + 1)}
                             >
                               <Plus className="size-3" />
                             </Button>
                           </div>
                           <span className="font-medium">
-                            {formatMoney(line, item.price.currencyCode)}
+                            {formatMoney(line, CURRENCY)}
                           </span>
                         </div>
                       </div>
@@ -147,8 +139,8 @@ export function CartDrawer() {
                         variant="ghost"
                         size="icon"
                         className="size-7 shrink-0 rounded-full"
-                        aria-label={`Remove ${item.product.node.title}`}
-                        onClick={() => removeItem(item.variantId)}
+                        aria-label={`Remove ${item.product.title}`}
+                        onClick={() => removeItem(id)}
                       >
                         <Trash2 className="size-3.5" />
                       </Button>
@@ -160,23 +152,12 @@ export function CartDrawer() {
                 <div className="flex items-center justify-between">
                   <span className="text-muted-foreground">Total</span>
                   <span className="font-display text-2xl" data-testid="bag-total">
-                    {formatMoney(totalPrice, currency)}
+                    {formatMoney(totalPrice, CURRENCY)}
                   </span>
                 </div>
-                <Button
-                  onClick={handleOrder}
-                  className="w-full rounded-full"
-                  size="lg"
-                  disabled={isLoading || isSyncing}
-                >
-                  {isLoading || isSyncing ? (
-                    <Loader2 className="size-4 animate-spin" />
-                  ) : (
-                    <>
-                      <MessageCircle className="mr-2 size-4" />
-                      Order on WhatsApp
-                    </>
-                  )}
+                <Button onClick={handleOrder} className="w-full rounded-full" size="lg">
+                  <MessageCircle className="mr-2 size-4" />
+                  Order on WhatsApp
                 </Button>
                 <p className="text-center text-xs text-muted-foreground">
                   Your order opens in WhatsApp. We confirm it there and share how to pay.

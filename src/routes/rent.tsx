@@ -4,7 +4,7 @@ import { Reveal, SplitText, Stitch } from "@/components/motion/fx";
 import { ProductGrid } from "@/components/ProductCard";
 import { RouteError, RouteNotFound } from "@/components/RouteStates";
 import { brand } from "@/lib/brand";
-import { productsQueryOptions } from "@/lib/shopify";
+import { productsQueryOptions } from "@/lib/products.queries";
 
 const title = `Rent party & shadi wear — ${brand.name}`;
 const description =

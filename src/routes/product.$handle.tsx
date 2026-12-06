@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Loader2, Minus, Plus, ZoomIn } from "lucide-react";
+import { Minus, Plus, ZoomIn } from "lucide-react";
 import { motion } from "motion/react";
 import type { MouseEvent } from "react";
 import { toast } from "sonner";
@@ -11,7 +11,8 @@ import { RouteError, RouteNotFound } from "@/components/RouteStates";
 import { Button } from "@/components/ui/button";
 import { brand } from "@/lib/brand";
 import { clampRentalDays, formatMoney, formatRentalDate, rentalTotal } from "@/lib/rental";
-import { isRental, productQueryOptions } from "@/lib/shopify";
+import { CURRENCY, isRental } from "@/lib/products";
+import { productQueryOptions } from "@/lib/products.queries";
 import { useCartStore } from "@/stores/cartStore";
 
 export const Route = createFileRoute("/product/$handle")({
@@ -21,9 +22,9 @@ export const Route = createFileRoute("/product/$handle")({
     if (!loaderData) {
       return { meta: [{ title: brand.name }, { name: "robots", content: "noindex" }] };
     }
-    const title = `${loaderData.node.title} — ${brand.name}`;
-    const description = loaderData.node.description.slice(0, 155) || brand.description;
-    const image = loaderData.node.images.edges[0]?.node.url;
+    const title = `${loaderData.title} — ${brand.name}`;
+    const description = loaderData.description.slice(0, 155) || brand.description;
+    const image = loaderData.images[0];
     return {
       meta: [
         { title },
@@ -49,11 +50,8 @@ export const Route = createFileRoute("/product/$handle")({
 function ProductPage() {
   const { handle } = Route.useParams();
   const { data: product } = useSuspenseQuery(productQueryOptions(handle));
-  const { node } = product;
+  const node = product;
   const rental = isRental(product);
-  const variants = node.variants.edges.map((e) => e.node);
-  const firstAvailable = variants.find((v) => v.availableForSale) ?? variants[0];
-  const [variantId, setVariantId] = useState(firstAvailable?.id);
   const [count, setCount] = useState(1);
   const [rentalDate, setRentalDate] = useState("");
   // Today is only known in the browser; set after mount so server and client HTML match.
@@ -65,32 +63,23 @@ function ProductPage() {
   }, []);
   const needsDate = rental && !rentalDate;
   const addItem = useCartStore((s) => s.addItem);
-  const isLoading = useCartStore((s) => s.isLoading);
 
-  const variant = variants.find((v) => v.id === variantId) ?? firstAvailable;
-  const images = node.images.edges.map((e) => e.node);
+  const images = node.images.map((url, i) => ({
+    url,
+    altText: node.images.length > 1 ? `${node.title}, photo ${i + 1}` : node.title,
+  }));
   const [photo, setPhoto] = useState(0);
   const [zoomOpen, setZoomOpen] = useState(false);
   const image = images[photo] ?? images[0];
-  const unit = variant ? parseFloat(variant.price.amount) : 0;
-  const currency = variant?.price.currencyCode ?? "PKR";
+  const unit = node.price;
+  const currency = CURRENCY;
   const total = rental ? rentalTotal(unit, count) : unit * count;
-  const hasChoices = variants.length > 1;
 
   const change = (next: number) => setCount(rental ? clampRentalDays(next) : Math.max(1, next));
 
-  const handleAdd = async (e: MouseEvent<HTMLButtonElement>) => {
-    if (!variant) return;
+  const handleAdd = (e: MouseEvent<HTMLButtonElement>) => {
     const r = e.currentTarget.getBoundingClientRect();
-    await addItem({
-      product,
-      variantId: variant.id,
-      variantTitle: variant.title,
-      price: variant.price,
-      quantity: count,
-      rentalDate: rental ? rentalDate : null,
-      selectedOptions: variant.selectedOptions,
-    });
+    addItem({ product, quantity: count, rentalDate: rental ? rentalDate : null });
     burstPetals(r.left + r.width / 2, r.top);
     toast.success(
       rental
@@ -117,7 +106,7 @@ function ProductPage() {
                 animate={{ scale: 1 }}
                 transition={{ duration: 1.6, ease: easeOut }}
                 src={image.url}
-                alt={image.altText ?? node.title}
+                alt={image.altText}
                 fetchPriority="high"
                 width={1152}
                 height={1440}
@@ -145,7 +134,7 @@ function ProductPage() {
               <button
                 key={img.url}
                 type="button"
-                aria-label={img.altText ?? `Photo ${i + 1}`}
+                aria-label={img.altText}
                 aria-pressed={i === photo}
                 onClick={() => setPhoto(i)}
                 className="arch h-24 w-18 overflow-hidden border-2 border-transparent opacity-60 transition-all hover:opacity-100 aria-pressed:border-primary aria-pressed:opacity-100"
@@ -173,26 +162,13 @@ function ProductPage() {
         </p>
         <p className="mt-6 whitespace-pre-line text-muted-foreground">{node.description}</p>
 
-        {hasChoices && (
-          <div className="mt-8">
-            <p className="eyebrow mb-3 text-muted-foreground">
-              {node.options[0]?.name ?? "Option"}
-            </p>
-            <div className="flex flex-wrap gap-2">
-              {variants.map((v) => (
-                <button
-                  key={v.id}
-                  type="button"
-                  disabled={!v.availableForSale}
-                  aria-pressed={v.id === variant?.id}
-                  onClick={() => setVariantId(v.id)}
-                  className="rounded-full border border-border px-5 py-2 text-sm transition-colors hover:border-primary disabled:opacity-40 aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground"
-                >
-                  {v.title}
-                </button>
-              ))}
-            </div>
-          </div>
+        {rental && (
+          <p className="mt-6">
+            <span className="eyebrow mr-3 text-muted-foreground">Size</span>
+            <span className="rounded-full border border-primary bg-primary px-5 py-2 text-sm text-primary-foreground">
+              {node.size}
+            </span>
+          </p>
         )}
 
         {rental && (
@@ -258,12 +234,10 @@ function ProductPage() {
           size="lg"
           className="mt-6 w-full rounded-full"
           onClick={handleAdd}
-          disabled={isLoading || !variant?.availableForSale || needsDate}
+          disabled={!node.available || needsDate}
         >
-          {isLoading ? (
-            <Loader2 className="size-4 animate-spin" />
-          ) : !variant?.availableForSale ? (
-            "Unavailable"
+          {!node.available ? (
+            "Booked for now"
           ) : needsDate ? (
             "Pick your day first"
           ) : rental ? (
