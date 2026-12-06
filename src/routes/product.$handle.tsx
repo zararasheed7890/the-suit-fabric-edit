@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Minus, Plus, ZoomIn } from "lucide-react";
+import { MessageCircle, Minus, Plus, ZoomIn } from "lucide-react";
 import { motion } from "motion/react";
 import type { MouseEvent } from "react";
 import { toast } from "sonner";
@@ -13,6 +13,7 @@ import { brand } from "@/lib/brand";
 import { clampRentalDays, formatMoney, formatRentalDate, rentalTotal } from "@/lib/rental";
 import { CURRENCY, isRental } from "@/lib/products";
 import { productQueryOptions } from "@/lib/products.queries";
+import { buildOrderMessage, whatsappOrderUrl } from "@/lib/whatsapp";
 import { useCartStore } from "@/stores/cartStore";
 
 export const Route = createFileRoute("/product/$handle")({
@@ -86,6 +87,21 @@ function ProductPage() {
         ? `${node.title} added from ${formatRentalDate(rentalDate)} for ${count} day${count === 1 ? "" : "s"}`
         : `${node.title} added to your bag`,
     );
+  };
+
+  const handleWhatsApp = () => {
+    const message = buildOrderMessage(brand.name, [
+      {
+        title: node.title,
+        option: rental ? node.size : "",
+        rental,
+        quantity: count,
+        unitPrice: unit,
+        currency,
+        rentalDate: rental ? rentalDate : null,
+      },
+    ]);
+    window.open(whatsappOrderUrl(brand.whatsappNumber, message), "_blank", "noopener");
   };
 
   return (
@@ -245,6 +261,16 @@ function ProductPage() {
           ) : (
             "Add to bag"
           )}
+        </Button>
+        <Button
+          size="lg"
+          variant="outline"
+          className="mt-3 w-full rounded-full border-sage-deep text-sage-deep hover:bg-sage hover:text-foreground"
+          onClick={handleWhatsApp}
+          disabled={!node.available || needsDate}
+        >
+          <MessageCircle className="size-4" aria-hidden="true" />
+          Order this on WhatsApp
         </Button>
         <p className="mt-3 text-center text-sm text-muted-foreground">
           No online payment. Your order goes to us on WhatsApp and we arrange payment there.
