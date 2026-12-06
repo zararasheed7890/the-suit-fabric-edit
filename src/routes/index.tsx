@@ -1,11 +1,10 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { motion, useScroll, useSpring, useTransform, type MotionValue } from "motion/react";
-import heroImg from "@/assets/hero.jpg";
+import { HeroShowcase } from "@/components/HeroShowcase";
 import {
   Curtain,
   Drift,
-  easeOut,
   Float,
   Flower,
   Magnetic,
@@ -23,7 +22,8 @@ import { RouteError, RouteNotFound } from "@/components/RouteStates";
 import { Button } from "@/components/ui/button";
 import { brand } from "@/lib/brand";
 import { formatMoney } from "@/lib/rental";
-import { productsQueryOptions, sizedImage, type ShopifyProduct } from "@/lib/shopify";
+import { CURRENCY, type Product } from "@/lib/products";
+import { productsQueryOptions } from "@/lib/products.queries";
 
 export const Route = createFileRoute("/")({
   loader: async ({ context }) => {
@@ -80,13 +80,13 @@ function FanPhoto({
   rotate,
   delay,
 }: {
-  product: ShopifyProduct;
+  product: Product;
   side: "left" | "right";
   x: MotionValue<number>;
   rotate: MotionValue<number>;
   delay: number;
 }) {
-  const image = product.node.images.edges[0]?.node;
+  const image = product.images[0];
   if (!image) return null;
   const left = side === "left";
   return (
@@ -102,13 +102,13 @@ function FanPhoto({
         <Float y={left ? 14 : 10} rotate={left ? -2 : 2} time={left ? 7 : 5.5} delay={delay}>
           <Link
             to="/product/$handle"
-            params={{ handle: product.node.handle }}
-            aria-label={product.node.title}
+            params={{ handle: product.handle }}
+            aria-label={product.title}
             className="arch group/fan block aspect-4/5 overflow-hidden border-4 border-card bg-blush shadow-soft"
           >
             <img
-              src={sizedImage(image.url, 500)}
-              alt={image.altText ?? product.node.title}
+              src={image}
+              alt={product.title}
               width={500}
               height={625}
               className="size-full object-cover object-top transition-[scale] duration-700 group-hover/fan:scale-110"
@@ -140,9 +140,9 @@ function Door({
   word: string;
   text: string;
   cta: string;
-  product: ShopifyProduct | undefined;
+  product: Product | undefined;
 }) {
-  const image = product?.node.images.edges[0]?.node;
+  const image = product?.images[0];
   return (
     <Tilt sheenClassName="rounded-3xl" max={5}>
       <Link
@@ -170,7 +170,7 @@ function Door({
             <div className="arch relative aspect-3/4 rotate-4 overflow-hidden border-4 border-card shadow-soft transition-[translate,rotate] duration-700 ease-out group-hover:-translate-y-12 group-hover:-rotate-2">
               <Drift amount={6}>
                 <img
-                  src={sizedImage(image.url, 500)}
+                  src={image}
                   alt=""
                   loading="lazy"
                   width={500}
@@ -215,8 +215,8 @@ function Index() {
 
   const { data: rentals } = useSuspenseQuery(productsQueryOptions("rent"));
   const { data: fabrics } = useSuspenseQuery(productsQueryOptions("unstitched"));
-  const rents = rentals.map((r) => parseFloat(r.node.priceRange.minVariantPrice.amount));
-  const currency = rentals[0]?.node.priceRange.minVariantPrice.currencyCode ?? "PKR";
+  const rents = rentals.map((r) => r.price);
+  const currency = CURRENCY;
   const lowestRent = rents.length > 0 ? Math.min(...rents) : null;
   const typicalRent =
     rents.length > 0 ? Math.round(rents.reduce((a, b) => a + b, 0) / rents.length / 50) * 50 : null;
@@ -341,22 +341,7 @@ function Index() {
             />
             <Float y={9} rotate={0.8} time={8} className="relative z-10">
               <Tilt max={6}>
-                <div className="arch relative aspect-4/5 overflow-hidden border-4 border-card shadow-soft">
-                  <Drift amount={7}>
-                    <motion.img
-                      src={heroImg}
-                      alt="A woman in a blush embroidered suit beside rolls of floral lawn fabric"
-                      fetchPriority="high"
-                      width={1152}
-                      height={1440}
-                      className="size-full object-cover"
-                      initial={{ scale: 1.3 }}
-                      animate={{ scale: 1 }}
-                      transition={{ duration: 1.8, ease: easeOut }}
-                    />
-                  </Drift>
-                  <Curtain delay={0.1} />
-                </div>
+                <HeroShowcase />
               </Tilt>
             </Float>
             <motion.div

@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AdminRouteImport } from './routes/admin'
 import { Route as RentRouteImport } from './routes/rent'
 import { Route as UnstitchedRouteImport } from './routes/unstitched'
 import { Route as ProductHandleRouteImport } from './routes/product.$handle'
@@ -17,6 +18,11 @@ import { Route as ProductHandleRouteImport } from './routes/product.$handle'
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminRoute = AdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
   getParentRoute: () => rootRouteImport,
 } as any)
 const RentRoute = RentRouteImport.update({
@@ -37,12 +43,14 @@ const ProductHandleRoute = ProductHandleRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/admin': typeof AdminRoute
   '/rent': typeof RentRoute
   '/unstitched': typeof UnstitchedRoute
   '/product/$handle': typeof ProductHandleRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/admin': typeof AdminRoute
   '/rent': typeof RentRoute
   '/unstitched': typeof UnstitchedRoute
   '/product/$handle': typeof ProductHandleRoute
@@ -50,20 +58,22 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/admin': typeof AdminRoute
   '/rent': typeof RentRoute
   '/unstitched': typeof UnstitchedRoute
   '/product/$handle': typeof ProductHandleRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/rent' | '/unstitched' | '/product/$handle'
+  fullPaths: '/' | '/admin' | '/rent' | '/unstitched' | '/product/$handle'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/rent' | '/unstitched' | '/product/$handle'
-  id: '__root__' | '/' | '/rent' | '/unstitched' | '/product/$handle'
+  to: '/' | '/admin' | '/rent' | '/unstitched' | '/product/$handle'
+  id: '__root__' | '/' | '/admin' | '/rent' | '/unstitched' | '/product/$handle'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AdminRoute: typeof AdminRoute
   RentRoute: typeof RentRoute
   UnstitchedRoute: typeof UnstitchedRoute
   ProductHandleRoute: typeof ProductHandleRoute
@@ -76,6 +86,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin': {
+      id: '/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AdminRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/rent': {
@@ -104,6 +121,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AdminRoute: AdminRoute,
   RentRoute: RentRoute,
   UnstitchedRoute: UnstitchedRoute,
   ProductHandleRoute: ProductHandleRoute,

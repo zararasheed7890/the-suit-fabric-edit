@@ -81,6 +81,9 @@ export function SiteFooter() {
           <Link to="/unstitched" className="hover:text-foreground">
             Buy unstitched
           </Link>
+          <Link to="/admin" className="hover:text-foreground">
+            Admin
+          </Link>
         </div>
       </div>
     </footer>
