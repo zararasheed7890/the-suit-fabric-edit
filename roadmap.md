@@ -9,3 +9,7 @@
 - [x] More hand-made, less generic look and wording
 - [x] WhatsApp number: +92 335 3301801
 - [x] Motion everywhere: arch page transitions, petals, tilting photos, moving ribbons, animated headings and numbers
+- [x] Home page opens with the dress lookbook from the owner's GitHub project; unstitched removed from the home page
+- [x] Unstitched page shows an interactive "coming soon"
+- [ ] Admin panel screen (sign-in and add/edit products): backend is ready, the screens are not built yet
+- [ ] Phone-size check of the new home page and final publish

@@ -1,10 +1,12 @@
 import { Link } from "@tanstack/react-router";
-import { AnimatePresence, motion, useSpring, useTransform, type Variants } from "motion/react";
+import { AnimatePresence, motion, useSpring, useTransform,
+  type MotionStyle,
+  type Variants,
+} from "motion/react";
 import {
   useEffect,
   useRef,
   useState,
-  type CSSProperties,
   type KeyboardEvent,
   type PointerEvent,
 } from "react";
@@ -41,14 +43,14 @@ const letterMotion: Variants = {
   exit: { y: "-108%", transition: { duration: 0.4, ease: [0.7, 0, 0.84, 0] } },
 };
 
-function poseVars(pose: LookPose): CSSProperties {
+function poseVars(pose: LookPose): MotionStyle {
   const [x0, y0, x1, y1] = pose.box;
   return {
     "--bh": y1 - y0,
     "--bw": x1 - x0,
     "--y1": y1,
     "--cx": (x0 + x1) / 2,
-  } as CSSProperties;
+  } as MotionStyle;
 }
 
 function two(n: number): string {
@@ -246,7 +248,7 @@ export function Lookbook({ products }: { products: Product[] }) {
             animate="show"
             exit="exit"
             className="lookbook-mark flex flex-col items-center font-display leading-[0.82] text-primary/12 uppercase"
-            style={{ "--n": markLength } as CSSProperties}
+            style={{ "--n": markLength } as MotionStyle}
           >
             {look.mark.map((word, w) => (
               <span

@@ -31,7 +31,8 @@ use the editor.
 
 ## Project rules
 - Shop name and the two brand words live only in `src/lib/brand.ts`; never hard-code them elsewhere. Why: the name may change.
-- Products come from Shopify via `src/lib/shopify.ts`; the tag `rent` marks a rental, `unstitched` a fabric to buy. Why: one catalogue serves both sides.
+- Products live in the Lovable Cloud `products` table, read through `src/lib/products.*`; `kind` is `rent` or `unstitched`. Why: the owner manages her own catalogue.
+- The home page opens with `src/components/Lookbook.tsx`; its cut-out poses are listed in `src/lib/lookbook.ts` and matched to products by handle, and are the one place photos have no arch. Why: a dress removed from the shop must leave the lookbook too.
 - A rental's cart quantity is its number of days; price maths lives in `src/lib/rental.ts` (tested in `src/test/rental.test.ts`). Why: rentals are charged per day.
 - Every photo uses the `arch` utility from `src/styles.css`. Why: it is the shop's signature shape.
 - Orders never use Shopify checkout: the bag builds a pre-filled WhatsApp message via `src/lib/whatsapp.ts` (tested in `src/test/whatsapp.test.ts`); the number lives in `src/lib/brand.ts`. Why: the owner takes orders and payment on WhatsApp.
