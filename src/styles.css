@@ -415,3 +415,50 @@
     animation: none;
   }
 }
+
+/* The home page lookbook: a cut-out model standing on the stage, sized from where she is in her picture. */
+.lookbook {
+  container-type: size;
+  --lb-tall: 52cqh;
+  --lb-wide: 70cqw;
+  --lb-feet: 64cqh;
+}
+@media (min-width: 640px) {
+  .lookbook {
+    --lb-tall: 78cqh;
+    --lb-wide: 46cqw;
+    --lb-feet: 93cqh;
+  }
+}
+/* --bh, --bw: the model's height and width in her picture; --y1: her feet; --cx: her middle. */
+.lookbook-pose {
+  --h: min(calc(var(--lb-tall) / var(--bh)), calc(var(--lb-wide) / (var(--bw) * 0.7467)));
+}
+.lookbook-fig {
+  position: absolute;
+  max-width: none;
+  height: var(--h);
+  width: calc(var(--h) * 0.7467);
+  top: calc(var(--lb-feet) - var(--y1) * var(--h));
+  left: calc(50cqw - var(--cx) * var(--h) * 0.7467);
+  user-select: none;
+}
+.lookbook-shadow {
+  position: absolute;
+  left: 50cqw;
+  top: var(--lb-feet);
+  width: calc(var(--h) * 0.7467 * var(--bw) * 1.25);
+  height: calc(var(--h) * 0.7467 * var(--bw) * 0.2);
+  translate: -50% -60%;
+  border-radius: 50%;
+  background: radial-gradient(
+    closest-side,
+    color-mix(in oklab, var(--primary) 45%, transparent),
+    color-mix(in oklab, var(--primary) 14%, transparent) 55%,
+    transparent
+  );
+  filter: blur(6px);
+}
+.lookbook-mark {
+  font-size: min(calc(128cqw / var(--n)), 23cqh);
+}
